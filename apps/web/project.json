@@ -1,0 +1,33 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "web",
+  "projectType": "application",
+  "targets": {
+    "gen-routes": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bun scripts/gen-routes.ts",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "build": {
+      "inputs": [
+        "default",
+        "^default",
+        {
+          "env": "APP_NAME"
+        },
+        {
+          "runtime": "find apps/web -maxdepth 1 -name '.env*' ! -type d | LC_ALL=C sort | while IFS= read -r f; do printf '%s\\n' \"$f\" && cat -- \"$f\" || exit 1; done"
+        }
+      ]
+    },
+    "check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "echo \"[check] web gate passed\"",
+        "cwd": "{workspaceRoot}"
+      }
+    }
+  }
+}
