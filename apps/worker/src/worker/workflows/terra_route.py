@@ -667,24 +667,35 @@ async def render_map(grid: dict, bbox: BBox, routes: list[dict], a: LatLng, b: L
 # ---------------------------------------------------------------------------
 
 
+async def run_analysis(request: AnalysisRequest) -> AnalysisResult:
+    """The whole TerraRoute pipeline: fetch data, compute routes, render the map.
+
+    Awaits the activities directly, so it works both inside the workflow entrypoint (durable,
+    managed worker) and in-process (local mode without any workflow engine).
+    """
+    grid = await fetch_elevation_grid(request.bbox)
+    osm = await fetch_osm_data(request.bbox)
+    terrain = await compute_terrain_stats(grid)
+    routes = await compute_routes(osm, grid, request.bbox, request.point_a, request.point_b, request.profiles)
+    map_png = None
+    if request.include_map:
+        map_png = await render_map(grid, request.bbox, routes, request.point_a, request.point_b)
+    terrain = dict(terrain)
+    sources = terrain.pop("sources", []) + [osm["source"]]
+    return AnalysisResult(
+        bbox=request.bbox,
+        point_a=request.point_a,
+        point_b=request.point_b,
+        terrain=TerrainStats(**terrain, sources=sources),
+        routes=[RouteResult(**r) for r in routes],
+        map_png_base64=map_png,
+    )
+
+
 @workflow.define(name="terra_route_analysis")
 class TerraRouteAnalysis:
     """Analyse TerraRoute d'une zone: relief DTED ~30 m, itinéraires multi-profils, trafiquabilité."""
 
     @workflow.entrypoint
     async def run(self, request: AnalysisRequest) -> AnalysisResult:
-        grid = await fetch_elevation_grid(request.bbox)
-        osm = await fetch_osm_data(request.bbox)
-        terrain = await compute_terrain_stats(grid)
-        routes = await compute_routes(osm, grid, request.bbox, request.point_a, request.point_b, request.profiles)
-        map_png = None
-        if request.include_map:
-            map_png = await render_map(grid, request.bbox, routes, request.point_a, request.point_b)
-        return AnalysisResult(
-            bbox=request.bbox,
-            point_a=request.point_a,
-            point_b=request.point_b,
-            terrain=TerrainStats(**terrain, sources=terrain["sources"] + [osm["source"]]),
-            routes=[RouteResult(**r) for r in routes],
-            map_png_base64=map_png,
-        )
+        return await run_analysis(request)

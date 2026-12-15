@@ -76,13 +76,15 @@ def build_pdf(result: dict[str, Any]) -> bytes:
 
     png = result.get("map_png_base64")
     if png:
-        img_buf = io.BytesIO(base64.b64decode(png))
+        from reportlab.lib.utils import ImageReader
+
+        img_reader = ImageReader(io.BytesIO(base64.b64decode(png)))
         img_w = width - 2 * margin
         img_h = img_w * 0.45
         if y - img_h < margin:
             c.showPage()
             y = height - margin
-        c.drawImage(img_buf, margin, y - img_h, width=img_w, height=img_h)
+        c.drawImage(img_reader, margin, y - img_h, width=img_w, height=img_h)
         y -= img_h + 0.3 * cm
 
     for route in result.get("routes", []):

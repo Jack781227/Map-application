@@ -21,11 +21,24 @@ génère une modélisation 2D/3D de la zone ainsi qu'un rapport téléchargeable
 - `apps/worker` : workflow `terra_route_analysis` — téléchargement des données, calcul des
   itinéraires (A* multi-profils avec contraintes de gabarit), trafiquabilité, rendu 3D.
 
-## Développement local
+## Développement local — 100 % local, sans Mistral Cloud, sans coût
+
+Le pipeline TerraRoute n'utilise aucun modèle de langage : c'est du traitement de données pur.
+Un mode local exécute toute l'analyse **dans le processus API**, sans moteur de workflows ni
+déploiement cloud.
 
 ```bash
-mistral apps install
-mistral apps dev        # API + worker + web + Postgres
+git clone https://github.com/Jack781227/Map-application.git && cd Map-application
+mistral login                       # une fois, pour l'authentification locale du gateway
+mistral apps install                # installe les dépendances (bun, uv)
+TERRAROUTE_EXECUTION_MODE=local mistral apps dev --filter web,api
 ```
 
-Ouvrir ensuite `/terraroute`.
+- App : http://localhost:3001/terraroute (via le gateway local : http://localhost:8080)
+- API : http://localhost:3000/api (health) et `/api/v1/terraroute/analyses`
+- Aucun Docker requis (la base Postgres n'est pas utilisée par TerraRoute).
+- Les résultats du mode local sont gardés en mémoire : perdus au redémarrage de l'API.
+
+Sans `TERRAROUTE_EXECUTION_MODE=local`, l'API passe par le workflow durable
+`terra_route_analysis` (worker local ou déploiement managé Mistral Cloud, qui lui nécessite
+le pay-as-you-go).
