@@ -38,6 +38,17 @@
       },
       "AnalysisStatus": {
         "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
           "execution_id": {
             "title": "Execution Id",
             "type": "string"

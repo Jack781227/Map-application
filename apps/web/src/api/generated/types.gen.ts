@@ -26,6 +26,10 @@ export type AnalysisRequest = {
  */
 export type AnalysisStatus = {
     /**
+     * Error
+     */
+    error?: string | null;
+    /**
      * Execution Id
      */
     execution_id: string;
